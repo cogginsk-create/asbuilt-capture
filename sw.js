@@ -1,10 +1,10 @@
 // Offline cache for the app shell and viewed map tiles. Bump VERSION on every release.
-const VERSION = 'asbuilt-v2';
+const VERSION = 'asbuilt-v3';
 const TILES = 'asbuilt-tiles-v1';
 const TILE_HOSTS = ['server.arcgisonline.com', 'tile.openstreetmap.org'];
 const MAX_TILES = 4000;
 const SHELL = ['./', 'index.html', 'app.js', 'lib.js', 'map.js', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/fonts/inter-tight-latin-wght-normal.woff2', 'vendor/fonts/jetbrains-mono-latin-500-normal.woff2', 'vendor/fonts/jetbrains-mono-latin-700-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

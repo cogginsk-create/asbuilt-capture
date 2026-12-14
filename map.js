@@ -305,5 +305,5 @@ function bar(note) {
   };
 }
 
-window.ABMap = { render };
+window.ABMap = { render, _M: M };
 }

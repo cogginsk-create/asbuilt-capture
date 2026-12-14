@@ -98,10 +98,42 @@ function modal(html, onMount) {
   return m;
 }
 
-function setHeader(title, back) {
+const CAT_COLORS = {
+  'Irrigation': '#1e7fd6', 'Site utilities and drainage': '#0f8b8d', 'Electrical and lighting': '#c98700',
+  'Solar': '#e8590c', 'Broadband and low voltage': '#7048e8', 'Structural and panel work': '#4a5868',
+  'Plantings and site features': '#2f9e44', 'Pre-existing conditions': '#7d858d'
+};
+const catColor = c => CAT_COLORS[c] || '#7d858d';
+const SVG = p => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  pin: SVG('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>'),
+  camera: SVG('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  check: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  plus: SVG('<path d="M12 5v14M5 12h14"/>'),
+  down: SVG('<path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/>'),
+  up: SVG('<path d="M12 20V9m0 0l-4.5 4.5M12 9l4.5 4.5M5 4h14"/>'),
+  box: SVG('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>'),
+  table: SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'),
+  globe: SVG('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>'),
+  layers: SVG('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),
+  print: SVG('<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'),
+  gear: SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  shovel: SVG('<path d="M14 4l6 6M17 7l-7 7"/><path d="M10 14l-4 1-2 5 5-2 1-4z"/>'),
+  eye: SVG('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')
+};
+const initials = n => String(n || '').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '+';
+const EMPTY_ART = `<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="8" y="70" width="144" height="30" rx="6" fill="#dfe2dd"/><path d="M20 86h120" stroke="#c4c9c2" stroke-width="3" stroke-dasharray="8 6"/><path d="M80 78s-18-16-18-30a18 18 0 0 1 36 0c0 14-18 30-18 30z" fill="#ff4f00"/><circle cx="80" cy="47" r="7" fill="#fff"/><ellipse cx="80" cy="80" rx="12" ry="3" fill="#11141722"/></svg>`;
+const emptyState = (title, text) => `<div class="card empty">${EMPTY_ART}<h3>${esc(title)}</h3><p class="mute" style="margin:0">${text}</p></div>`;
+
+function setHeader(title, back, eyebrow) {
   $('#title').textContent = title;
-  $('#back').hidden = !back;
-  $('#crewBtn').textContent = S.crew ? S.crew.split(' ')[0] : 'Crew';
+  const eb = $('#eyebrow'); eb.textContent = eyebrow || ''; eb.hidden = !eyebrow;
+  $('#back').hidden = !back; $('#logo').hidden = !!back;
+  updateAvatar();
+}
+function updateAvatar() {
+  const c = $('#crewBtn'); c.textContent = S.crew ? initials(S.crew) : '+';
+  c.setAttribute('aria-label', S.crew ? `Crew lead: ${S.crew}` : 'Set crew lead');
 }
 
 async function loadJob(jobId) {
@@ -127,13 +159,13 @@ $('#crewBtn').onclick = () => crewDialog();
 
 function crewDialog(then) {
   modal(`<h2>Who is capturing?</h2><p class="mute">Your name is stamped on every record you create on this phone.</p>
-    <label for="crewIn">Crew lead name</label><input id="crewIn" autocomplete="name" value="${esc(S.crew)}">
-    <div class="row" style="margin-top:14px"><button class="pri grow" id="crewOk">Save</button></div>`, m => {
+    <label for="crewIn">Crew lead name</label><input id="crewIn" autocomplete="name" value="${esc(S.crew)}" placeholder="First and last name">
+    <button class="pri big" id="crewOk" style="margin-top:16px">Save</button>`, m => {
     m.querySelector('#crewOk').onclick = () => {
       S.crew = m.querySelector('#crewIn').value.trim();
       try { localStorage.setItem('crew', S.crew); } catch (e) {}
-      m.remove(); setHeader($('#title').textContent, S.view !== 'jobs');
-      if (then) then();
+      m.remove(); updateAvatar();
+      if (then) then(); else if (S.view === 'jobs') render();
     };
     m.querySelector('#crewIn').focus();
   });
@@ -141,7 +173,7 @@ function crewDialog(then) {
 
 async function render() {
   const main = $('#main');
-  document.querySelectorAll('.fab').forEach(f => f.remove());
+  document.querySelectorAll('.fab,.actionbar').forEach(f => f.remove());
   if (S.view === 'jobs') return renderJobs(main);
   if (S.view === 'job') return renderJob(main);
   if (S.view === 'record') return renderRecord(main);
@@ -151,21 +183,33 @@ async function render() {
 async function renderJobs(main) {
   setHeader('As-Built Capture', false);
   const jobs = (await DB.all('jobs')).sort((a, b) => b.createdAt - a.createdAt);
-  const counts = {};
-  for (const r of await DB.all('records')) counts[r.jobId] = (counts[r.jobId] || 0) + 1;
+  const per = {};
+  const today = AB.localDate();
+  for (const r of await DB.all('records')) {
+    if (r.draft) continue;
+    const p = per[r.jobId] = per[r.jobId] || { n: 0, today: 0, last: 0 };
+    p.n++; if (AB.localDate(new Date(r.createdAt)) === today) p.today++;
+    p.last = Math.max(p.last, r.createdAt);
+  }
+  const dateLine = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const zoneShort = z => (ZONES[z] ? ZONES[z].name.replace('Texas ', '') : '');
   main.innerHTML = `
-    <h2>Jobs</h2>
-    ${jobs.length ? `<div class="card">${jobs.map(j => `
-      <div class="item" data-job="${esc(j.id)}">
-        <div class="grow"><b>${esc(j.number)}</b> &mdash; ${esc(j.name)}<div class="mute">${counts[j.id] || 0} items &middot; ${esc(ZONES[j.zone] ? ZONES[j.zone].name : '')}</div></div>
-        ${j.signoff ? '<span class="pill ok">Signed off</span>' : ''}
-      </div>`).join('')}</div>`
-      : `<div class="card empty">No jobs on this phone yet.<br>Start one, or import a package sent from another phone.</div>`}
-    <div class="row" style="margin-top:10px"><button id="importBtn">Import package</button><input type="file" id="importIn" accept=".zip,application/zip" hidden></div>
-    <p class="mute" style="margin-top:20px">Records are saved on this phone and work offline. Export a package at the end of each day as a backup.</p>`;
-  main.querySelectorAll('[data-job]').forEach(el => el.onclick = () => go('job', { jobId: el.dataset.job, tab: 'items' }));
+    <section class="hero"><div class="eyebrow">${esc(dateLine)}</div><h2 class="big">Jobs</h2>
+      <div class="mute">${jobs.length} on this phone${S.crew ? ` &middot; ${esc(S.crew)}` : ''}</div></section>
+    ${jobs.length ? jobs.map(j => { const p = per[j.id] || { n: 0, today: 0, last: 0 }; return `
+      <button class="jobcard" data-job="${esc(j.id)}">
+        <div class="jc-top"><span class="mono">JOB ${esc(j.number)}</span>${j.signoff ? `<span class="pill ok">${ICON.check} Signed off</span>` : p.n ? '<span class="pill warn">In progress</span>' : '<span class="pill">New</span>'}</div>
+        <div class="jc-name">${esc(j.name)}</div>
+        <div class="jc-meta">${j.client ? esc(j.client) + ' &middot; ' : ''}${esc(zoneShort(j.zone))}</div>
+        <div class="jc-stats"><span><b>${p.n}</b>items</span><span><b>${p.today}</b>today</span>${p.last ? `<span>Last ${esc(AB.localStamp(p.last).slice(5))}</span>` : ''}</div>
+      </button>`; }).join('')
+      : emptyState('No jobs on this phone yet', 'Start a job, or import a package sent from another phone.')}
+    <button class="ghost big" id="importBtn" style="margin-top:6px">${ICON.down} Import a package</button>
+    <input type="file" id="importIn" accept=".zip,application/zip" hidden>
+    <p class="mute" style="margin-top:16px;text-align:center">Saved on this phone and works offline. Export a package each day as a backup.</p>`;
+  main.querySelectorAll('[data-job]').forEach(el => el.onclick = () => go('job', { jobId: el.dataset.job, tab: 'items', filter: null }));
   const fab = document.createElement('button');
-  fab.className = 'pri fab'; fab.textContent = '+ New job';
+  fab.className = 'pri fab'; fab.innerHTML = `${ICON.plus} New job`;
   fab.onclick = () => jobDialog();
   document.body.appendChild(fab);
   $('#importBtn').onclick = () => $('#importIn').click();
@@ -218,7 +262,7 @@ function jobDialog(job) {
 async function renderJob(main) {
   const { job, records, photos } = await loadJob(S.jobId);
   if (!job) return go('jobs');
-  setHeader(`${job.number} ${job.name}`, true);
+  setHeader(job.name, true, `JOB ${job.number}`);
   // Drafts left open when the app closed: keep any with data, drop empty ones
   for (const r of records.filter(r => r.draft)) {
     if (!r.points.length && !(photos[r.id] || []).length && !r.tag) { DB.del('records', r.id); continue; }
@@ -227,42 +271,56 @@ async function renderJob(main) {
   const live = records.filter(r => !r.draft);
   const qa = live.map(r => ({ r, issues: AB.qaRecord(r, photos[r.id]) }));
   const bad = qa.filter(x => x.issues.length).length;
-  const tabs = [['items', `Items (${live.length})`], ['map', 'Map'], ['qa', bad ? `QA (${bad})` : 'QA'], ['export', 'Export']];
-  main.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div><div id="tabBody"></div>`;
+  const tabs = [['items', 'Items', live.length, ''], ['map', 'Map', '', ''], ['qa', 'QA', bad || '', bad ? 'bad' : ''], ['export', 'Export', '', '']];
+  main.innerHTML = `<div class="tabbar"><div class="tabs" role="tablist">${tabs.map(([k, l, n, c]) =>
+    `<button role="tab" data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${esc(l)}${n !== '' ? `<span class="n ${c}">${n}</span>` : ''}</button>`).join('')}</div></div><div id="tabBody"></div>`;
   main.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); });
   const body = $('#tabBody');
-  if (S.tab === 'items') renderItems(body, job, live, photos);
+  if (S.tab === 'items') renderItems(body, job, live, photos, bad);
   if (S.tab === 'map') ABMap.render(body, job, live, photos);
   if (S.tab === 'qa') renderQA(body, job, qa);
   if (S.tab === 'export') renderExport(body, job, live, photos);
   if (S.tab === 'items') {
     const fab = document.createElement('button');
-    fab.className = 'pri fab'; fab.textContent = '+ Add item';
+    fab.className = 'pri fab'; fab.innerHTML = `${ICON.plus} Add item`;
     fab.onclick = () => typePicker(job);
     document.body.appendChild(fab);
   }
 }
 
-function renderItems(body, job, recs, photos) {
-  if (!recs.length) { body.innerHTML = `<div class="card empty">No items yet. Tap <b>+ Add item</b> as each item is set, before backfill.</div>`; return; }
+function renderItems(body, job, recs, photos, bad) {
   const today = AB.localDate();
   const todayN = recs.filter(r => AB.localDate(new Date(r.createdAt)) === today).length;
-  body.innerHTML = `<p class="mute">${todayN} captured today &middot; ${recs.length} total</p><div class="card">${recs.map(r => {
-    const t = TYPES[r.type] || {}, ph = photos[r.id] || [], iss = AB.qaRecord(r, ph);
-    const acc = r.points.length ? Math.max(...r.points.map(p => AB.accFt(p.acc))) : null;
-    return `<div class="item" data-rec="${esc(r.id)}">
-      ${ph[0] ? `<img class="thumb" alt="" src="${photoURL(ph[0])}">` : '<div class="thumb"></div>'}
-      <div class="grow"><b>${esc(t.name)}</b> ${esc(r.tag)}<div class="mute">${esc(r.recordId)}${acc !== null ? ` &middot; &plusmn;${acc.toFixed(1)} ft` : ''}${r.status !== 'Installed' ? ` &middot; ${esc(r.status)}` : ''}</div></div>
-      ${iss.length ? `<span class="pill bad">${iss.length} to fix</span>` : '<span class="pill ok">OK</span>'}
-    </div>`;
-  }).join('')}</div>`;
+  const nPh = recs.reduce((s, r) => s + (photos[r.id] || []).length, 0);
+  const stats = `<div class="stats">
+    <div class="stat"><b>${recs.length}</b><span>Items</span></div>
+    <div class="stat"><b>${todayN}</b><span>Today</span></div>
+    <div class="stat ${bad ? 'bad' : ''}"><b>${bad}</b><span>To fix</span></div>
+    <div class="stat"><b>${nPh}</b><span>Photos</span></div></div>`;
+  if (!recs.length) { body.innerHTML = stats + emptyState('No items yet', 'Tap <b>Add item</b> as each item is set, before it is backfilled.'); return; }
+  const cats = [...new Set(recs.map(r => (TYPES[r.type] || {}).cat))];
+  if (S.filter && !cats.includes(S.filter)) S.filter = null;
+  const shown = S.filter ? recs.filter(r => (TYPES[r.type] || {}).cat === S.filter) : recs;
+  body.innerHTML = stats + (cats.length > 1 ? `<div class="chips"><button class="chip ${!S.filter ? 'on' : ''}" data-f="">All ${recs.length}</button>${cats.map(c =>
+      `<button class="chip ${S.filter === c ? 'on' : ''}" data-f="${esc(c)}" style="--c:${catColor(c)}"><i></i>${esc(c.split(' ')[0])} ${recs.filter(r => (TYPES[r.type] || {}).cat === c).length}</button>`).join('')}</div>` : '') +
+    `<div class="list">${shown.map(r => {
+      const t = TYPES[r.type] || {}, ph = photos[r.id] || [], iss = AB.qaRecord(r, ph);
+      const acc = r.points.length ? Math.max(...r.points.map(p => AB.accFt(p.acc))) : null;
+      return `<div class="itemrow" data-rec="${esc(r.id)}" role="button" tabindex="0">
+        <div class="thumb" style="--c:${catColor(t.cat)}">${ph[0] ? `<img alt="" src="${photoURL(ph[0])}">` : `<span class="code">${esc(r.type)}</span>`}</div>
+        <div class="grow"><div class="it-title">${esc(t.name)}${r.tag ? `<span class="tag">${esc(r.tag)}</span>` : ''}</div>
+          <div class="it-meta"><span class="mono">${esc(r.recordId)}</span>${acc !== null ? ` &middot; &plusmn;${acc.toFixed(1)} ft` : ' &middot; no location'}${r.status !== 'Installed' ? ` &middot; ${esc(r.status)}` : ''}</div></div>
+        ${iss.length ? `<span class="pill bad">${iss.length} to fix</span>` : `<span class="pill ok">${ICON.check}OK</span>`}
+      </div>`;
+    }).join('')}</div>`;
+  body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { S.filter = b.dataset.f || null; renderItems(body, job, recs, photos, bad); });
   body.querySelectorAll('[data-rec]').forEach(el => el.onclick = () => go('record', { recordId: el.dataset.rec }));
 }
 
 function typePicker(job) {
   modal(`<h2>What are you capturing?</h2>${CATALOG.map(([cat, items]) => `
-    <h3>${esc(cat)}</h3><div class="typegrid grid2">${items.map(([code, name, geom]) =>
-      `<button data-code="${code}">${esc(name)}${geom === 'L' ? ' <span class="mute">(line)</span>' : ''}</button>`).join('')}</div>`).join('')}`, m => {
+    <div class="typesec" style="--c:${catColor(cat)}"><i></i>${esc(cat)}</div><div class="typegrid">${items.map(([code, name, geom]) =>
+      `<button class="typetile" data-code="${code}" style="--c:${catColor(cat)}"><span class="code">${code}</span><span>${esc(name)}${geom === 'L' ? '<small>Line</small>' : ''}</span></button>`).join('')}</div>`).join('')}`, m => {
     m.querySelectorAll('[data-code]').forEach(b => b.onclick = async () => {
       m.remove();
       const code = b.dataset.code, t = TYPES[code];
@@ -284,27 +342,32 @@ function typePicker(job) {
 // ---------------- QA ----------------
 function renderQA(body, job, qa) {
   const bad = qa.filter(x => x.issues.length);
+  const pass = qa.length - bad.length;
   const chk = job.qaChecks || {};
   const checks = [
     ['tags', 'Every item on the plan tag list has a record, or a status saying why not'],
-    ['overlay', 'Points plot in the right place against the plan (see Sketch)'],
+    ['overlay', 'Points sit in the right place against the plan (see Map)'],
     ['drawing', 'Changes from plan are carried onto the as-built drawing']
   ];
   const allChecks = checks.every(([k]) => chk[k]);
   const canSign = qa.length && !bad.length && allChecks;
   body.innerHTML = `
-    <div class="card"><div class="row"><div class="grow"><b>${qa.length - bad.length} of ${qa.length}</b> records pass</div>
-      ${bad.length ? `<span class="pill bad">${bad.length} to fix</span>` : qa.length ? '<span class="pill ok">All pass</span>' : ''}</div></div>
-    ${bad.length ? `<h3>Records to fix</h3><div class="card">${bad.map(({ r, issues }) => `
-      <div class="item" data-rec="${esc(r.id)}"><div class="grow"><b>${esc((TYPES[r.type] || {}).name)}</b> ${esc(r.tag)} <span class="mute">${esc(r.recordId)}</span>
-      <ul class="issues">${issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div></div>`).join('')}</div>` : ''}
-    <h3>Office checks</h3><div class="card">${checks.map(([k, l]) => `
-      <label class="row" style="font-weight:400;margin:8px 0"><input type="checkbox" data-chk="${k}" ${chk[k] ? 'checked' : ''} style="width:24px;height:24px"> <span class="grow">${esc(l)}</span></label>`).join('')}</div>
-    <h3>Project manager sign-off</h3><div class="card">
-      ${job.signoff ? `<p>Signed off by <b>${esc(job.signoff.name)}</b> on ${esc(job.signoff.date)}.</p><button id="unsign">Withdraw sign-off</button>`
-      : `<p class="mute">${canSign ? 'Ready to release the as-built package.' : 'Sign-off opens once every record passes and the office checks are ticked. The job is not closed for billing until QA passes.'}</p>
-        <label for="pmName">Project manager</label><input id="pmName">
-        <div class="row" style="margin-top:10px"><button class="dark grow" id="sign" ${canSign ? '' : 'disabled'}>Sign off as-built</button></div>`}
+    <div class="card"><div class="row" style="align-items:flex-end"><div class="grow"><div class="eyebrow">Records passing QA</div>
+      <div class="big mono" style="font-size:30px">${pass}<span class="mute" style="font-size:18px"> / ${qa.length}</span></div></div>
+      ${bad.length ? `<span class="pill bad">${bad.length} to fix</span>` : qa.length ? `<span class="pill ok">${ICON.check} All pass</span>` : ''}</div>
+      <div class="bar" style="margin-top:10px"><i style="width:${qa.length ? 100 * pass / qa.length : 0}%"></i></div></div>
+    ${bad.length ? `<div class="sec">Records to fix</div><div class="list">${bad.map(({ r, issues }) => { const t = TYPES[r.type] || {}; return `
+      <div class="itemrow" data-rec="${esc(r.id)}" role="button" tabindex="0" style="align-items:flex-start">
+        <div class="thumb" style="--c:${catColor(t.cat)};width:44px;height:44px"><span class="code">${esc(r.type)}</span></div>
+        <div class="grow"><div class="it-title">${esc(t.name)}${r.tag ? `<span class="tag">${esc(r.tag)}</span>` : ''}</div><div class="it-meta mono">${esc(r.recordId)}</div>
+        <ul class="issues">${issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div></div>`; }).join('')}</div>` : ''}
+    <div class="sec">Office checks</div><div class="card" style="padding:6px 16px">${checks.map(([k, l]) => `
+      <label class="checkrow"><input type="checkbox" data-chk="${k}" ${chk[k] ? 'checked' : ''}><span class="grow">${esc(l)}</span></label>`).join('')}</div>
+    <div class="sec">Project manager sign-off</div><div class="card">
+      ${job.signoff ? `<div class="row"><span class="pill ok">${ICON.check} Signed off</span><span><b>${esc(job.signoff.name)}</b> &middot; ${esc(job.signoff.date)}</span></div><button id="unsign" style="margin-top:12px">Withdraw sign-off</button>`
+      : `<p class="mute" style="margin:0">${canSign ? 'Ready to release the as-built package.' : 'Opens once every record passes and the office checks are ticked. The job is not closed for billing until QA passes.'}</p>
+        <label for="pmName">Project manager</label><input id="pmName" placeholder="Name">
+        <button class="dark big" id="sign" style="margin-top:12px" ${canSign ? '' : 'disabled'}>${ICON.check} Sign off as-built</button>`}
     </div>`;
   body.querySelectorAll('[data-rec]').forEach(el => el.onclick = () => go('record', { recordId: el.dataset.rec }));
   body.querySelectorAll('[data-chk]').forEach(c => c.onchange = async () => {
@@ -350,35 +413,50 @@ async function renderRecord(main) {
   current = rec;
   const job = await DB.get('jobs', rec.jobId);
   S.jobId = job.id;
-  const t = TYPES[rec.type];
-  setHeader(`${t.name} ${rec.tag || ''}`.trim(), true);
+  const t = TYPES[rec.type], col = catColor(t.cat);
+  const hdr = () => setHeader(`${t.name}${rec.tag ? ' ' + rec.tag : ''}`, true, `JOB ${job.number} · ${rec.recordId}`);
+  hdr();
   main.innerHTML = `
-    <p class="mute">${esc(rec.recordId)} &middot; ${esc(t.cat)} &middot; ${t.buried ? 'Buried item: capture before backfill' : 'Visible item'}</p>
-    <div class="grid2">
-      <div><label for="fTag">Plan tag</label><input id="fTag" value="${esc(rec.tag)}" placeholder="e.g. V-7" autocapitalize="characters"></div>
-      <div><label for="fStatus">Status</label><select id="fStatus">${STATUSES.map(s => `<option ${s === rec.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
-    </div>
-    <label for="fSize">Size, model, manufacturer</label><input id="fSize" value="${esc(rec.size)}" placeholder="e.g. 1 in Rain Bird PEB">
+    <section class="rhead" style="--c:${col}">
+      <span class="catchip"><i></i>${esc(t.cat)}</span>
+      <h2>${esc(t.name)}</h2>
+      <div class="mono mute" style="margin-top:2px">${esc(rec.recordId)} &middot; ${t.geom === 'L' ? 'Line' : 'Point'}</div>
+      <p class="note">${t.buried ? `${ICON.shovel} Buried item: capture before backfill` : `${ICON.eye} Visible item`}</p>
+    </section>
 
-    <h2>Location</h2>
+    <div class="card"><h3>Item</h3>
+      <div class="grid2">
+        <div><label for="fTag">Plan tag</label><input id="fTag" value="${esc(rec.tag)}" placeholder="e.g. V-7" autocapitalize="characters" class="mono"></div>
+        <div><label for="fStatus">Status</label><select id="fStatus">${STATUSES.map(s => `<option ${s === rec.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
+      </div>
+      <label for="fSize">Size, model, manufacturer</label><input id="fSize" value="${esc(rec.size)}" placeholder="e.g. 1 in Rain Bird PEB">
+    </div>
+
+    <div class="sec">Location</div>
     <div class="gps" id="gps"></div>
 
-    ${t.buried ? `<label for="fDepth">Depth to top (in)${t.minDepthIn ? ` &middot; spec ${t.minDepthIn} in min` : ''}</label><input id="fDepth" type="number" inputmode="decimal" min="0" step="0.5" value="${rec.depthIn || ''}">` : ''}
+    <div class="card"><h3>${t.buried ? 'Depth and ties' : 'Tie measurements'}</h3>
+      ${t.buried ? `<label for="fDepth">Depth to top, inches${t.minDepthIn ? ` <span class="mute">(spec ${t.minDepthIn} in min)</span>` : ''}</label><input id="fDepth" class="mono" type="number" inputmode="decimal" min="0" step="0.5" value="${rec.depthIn || ''}" placeholder="0">` : ''}
+      <label>Ties to permanent points${t.buried ? ' <span class="mute">(2 required)</span>' : ''}</label>
+      ${[0, 1, 2].map(i => `<input data-tie="${i}" style="margin-bottom:8px" value="${esc((rec.ties || [])[i])}" placeholder="${['14 ft 2 in from NE building corner', '6 ft 0 in from back of curb', 'Optional third tie'][i]}">`).join('')}
+    </div>
 
-    <label>Tie measurements to permanent points${t.buried ? ' (2 required)' : ''}</label>
-    ${[0, 1, 2].map(i => `<input data-tie="${i}" style="margin-bottom:6px" value="${esc((rec.ties || [])[i])}" placeholder="${['e.g. 14 ft 2 in from NE building corner', 'e.g. 6 ft 0 in from back of curb', 'Optional third tie'][i]}">`).join('')}
+    <div class="card"><h3>Photos</h3><div id="photoBox"></div></div>
 
-    <h2>Photos</h2>
-    <div id="photoBox"></div>
-
-    <label for="fNotes">Notes${rec.status !== 'Installed' ? ' (reason for change required)' : ''}</label>
-    <textarea id="fNotes" placeholder="e.g. Moved 4 ft east to clear tree root">${esc(rec.notes)}</textarea>
+    <div class="card"><h3>Notes</h3>
+      <textarea id="fNotes" aria-label="Notes" placeholder="${rec.status !== 'Installed' ? 'Reason for the change from plan (required)' : 'e.g. Moved 4 ft east to clear tree root'}">${esc(rec.notes)}</textarea>
+    </div>
 
     <div id="qaBox"></div>
-    <div class="row" style="margin-top:18px"><button class="pri grow" id="done">Done</button><button class="del" id="delRec">Delete</button></div>
-    <p class="mute">Captured by ${esc(rec.capturedBy || 'unknown')} &middot; ${esc(AB.localStamp(rec.createdAt))}. Changes save as you type.</p>`;
+    <button class="del big" id="delRec" style="margin-top:8px">Delete this item</button>
+    <p class="mute" style="text-align:center">Captured by ${esc(rec.capturedBy || 'unknown')} &middot; ${esc(AB.localStamp(rec.createdAt))}<br>Changes save as you type.</p>`;
 
-  const bind = (sel, key, conv) => { const el = $(sel); if (el) el.oninput = () => { rec[key] = conv ? conv(el.value) : el.value; queueSave(); refreshQA(); if (key === 'tag') setHeader(`${t.name} ${rec.tag}`.trim(), true); }; };
+  const ab = document.createElement('div');
+  ab.className = 'actionbar';
+  ab.innerHTML = `<div><div id="qaMini" class="qmini grow"></div><button class="pri" id="done">${ICON.check} Done</button></div>`;
+  document.body.appendChild(ab);
+
+  const bind = (sel, key, conv) => { const el = $(sel); if (el) el.oninput = () => { rec[key] = conv ? conv(el.value) : el.value; queueSave(); refreshQA(); if (key === 'tag') hdr(); }; };
   bind('#fTag', 'tag'); bind('#fSize', 'size'); bind('#fNotes', 'notes');
   bind('#fDepth', 'depthIn', v => v === '' ? null : +v);
   $('#fStatus').onchange = e => { rec.status = e.target.value; queueSave(); refreshQA(); };
@@ -399,37 +477,36 @@ async function refreshQA() {
   if (!current) return;
   const ph = await DB.by('photos', 'recordId', current.id);
   const iss = AB.qaRecord(current, ph);
-  const box = $('#qaBox');
+  const box = $('#qaBox'), mini = $('#qaMini');
   if (box) box.innerHTML = iss.length
-    ? `<div class="card"><b>Still needed before QA passes</b><ul class="issues">${iss.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`
-    : `<div class="card"><span class="pill ok">Ready for QA</span></div>`;
+    ? `<div class="card" style="border-color:#efc3b9"><h3>Still needed before QA passes</h3><ul class="issues">${iss.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`
+    : '';
+  if (mini) { mini.className = 'qmini grow' + (iss.length ? '' : ' ok'); mini.innerHTML = `<span class="dot"></span>${iss.length ? `${iss.length} still needed` : 'Ready for QA'}`; }
 }
 
 function renderGPS(rec, t) {
   const box = $('#gps');
-  const tierSel = () => `<select id="tierSel" style="background:#ffffff14;color:#fff;border-color:#ffffff44">${Object.entries(TIERS).map(([k, v]) =>
-    `<option value="${k}" ${k === rec.tier ? 'selected' : ''} style="color:#000">${esc(v.label)}: under ${v.maxFt} ft</option>`).join('')}</select>`;
+  const short = { survey: 'Survey', mapping: 'Mapping', phone: 'Phone' };
   box.innerHTML = `
-    <div class="row"><div class="grow"><div class="mute" style="color:#ffffffaa">Live accuracy</div><div class="big" id="gAcc">&ndash;</div></div>
-      <div style="text-align:right"><div class="mute" style="color:#ffffffaa">Target</div><b>${esc(TIERS[rec.tier].maxFt)} ft</b></div></div>
-    <div class="meter"><i id="gBar"></i></div>
-    <div id="gMsg" style="font-size:14px;min-height:20px"></div>
-    <label for="tierSel" style="color:#ffffffcc">Accuracy tier</label>${tierSel()}
-    <div class="row" style="margin-top:12px">
-      <button class="pri grow" id="gSave">${t.geom === 'L' ? 'Add vertex here' : (rec.points.length ? 'Re-take location' : 'Save location')}</button>
-    </div>
+    <div class="g-top"><div><div class="g-lbl">Live accuracy</div><div class="g-read" id="gAcc">&ndash;</div></div>
+      <div class="g-target"><div class="g-lbl">Target</div>&lt;${esc(TIERS[rec.tier].maxFt)} ft</div></div>
+    <div class="g-meter"><i id="gBar"></i></div>
+    <div class="g-msg"><span class="dot" id="gDot"></span><span id="gMsg">Starting GPS&hellip;</span></div>
+    <div class="g-seg" role="group" aria-label="Accuracy tier">${Object.entries(TIERS).map(([k, v]) =>
+      `<button data-tier="${k}" class="${k === rec.tier ? 'on' : ''}">${short[k]}<small>&lt;${v.maxFt} ft</small></button>`).join('')}</div>
+    <button class="pri big" id="gSave">${ICON.pin} ${t.geom === 'L' ? 'Add vertex here' : (rec.points.length ? 'Re-take location' : 'Save location')}</button>
     <ol class="verts" id="gList"></ol>
-    <details style="margin-top:8px"><summary style="font-size:14px;cursor:pointer">Enter coordinates by hand</summary>
-      <p style="font-size:13px;color:#ffffffbb">Use when a separate GNSS receiver app shows a better fix.</p>
-      <div class="grid2"><input id="mLat" inputmode="decimal" placeholder="Latitude"><input id="mLon" inputmode="decimal" placeholder="Longitude"></div>
-      <div class="grid2" style="margin-top:6px"><input id="mAcc" inputmode="decimal" placeholder="Accuracy (ft)"><button id="mAdd">Add</button></div>
+    <details><summary>Enter coordinates by hand</summary>
+      <p style="font-size:13px;color:#ffffffaa;margin:8px 0">Use when a separate GNSS receiver app shows a better fix.</p>
+      <div class="grid2"><input id="mLat" inputmode="decimal" placeholder="Latitude" class="mono"><input id="mLon" inputmode="decimal" placeholder="Longitude" class="mono"></div>
+      <div class="grid2" style="margin-top:8px"><input id="mAcc" inputmode="decimal" placeholder="Accuracy, ft" class="mono"><button id="mAdd">Add point</button></div>
     </details>`;
-  $('#tierSel').onchange = e => { rec.tier = e.target.value; queueSave(); renderGPS(rec, t); refreshQA(); };
+  box.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { rec.tier = b.dataset.tier; queueSave(); renderGPS(rec, t); refreshQA(); });
 
   const list = () => {
-    $('#gList').innerHTML = rec.points.map((p, i) => `<li>${p.lat.toFixed(7)}, ${p.lon.toFixed(7)} &plusmn;${AB.accFt(p.acc).toFixed(1)} ft
-      ${t.geom === 'L' ? `<button data-rm="${i}" style="min-height:30px;padding:0 8px;margin-left:6px;font-size:13px">Remove</button>` : ''}</li>`).join('')
-      || `<li style="list-style:none;margin-left:-20px;color:#ffffffaa">${t.geom === 'L' ? 'Walk the open trench: add the start, every bend, tee or depth change, every 50 ft, and the end.' : 'Stand directly over the item and wait for accuracy to settle.'}</li>`;
+    $('#gList').innerHTML = rec.points.map((p, i) => `<li>${p.lat.toFixed(7)}, ${p.lon.toFixed(7)} &nbsp;&plusmn;${AB.accFt(p.acc).toFixed(1)} ft
+      ${t.geom === 'L' ? `<button data-rm="${i}">Remove</button>` : ''}</li>`).join('')
+      || `<li style="list-style:none;margin-left:-22px;font-family:"Inter Tight",system-ui,sans-serif;font-size:13px;color:#ffffffa0">${t.geom === 'L' ? 'Walk the open trench: add the start, every bend, tee or depth change, every 50 ft, and the end.' : 'Stand directly over the item and wait for accuracy to settle.'}</li>`;
     $('#gList').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { rec.points.splice(+b.dataset.rm, 1); queueSave(); list(); refreshQA(); });
   };
   list();
@@ -437,7 +514,7 @@ function renderGPS(rec, t) {
   const addPoint = p => {
     if (t.geom === 'L') rec.points.push(p); else rec.points = [p];
     queueSave(); list(); refreshQA();
-    $('#gSave').textContent = t.geom === 'L' ? 'Add vertex here' : 'Re-take location';
+    $('#gSave').innerHTML = `${ICON.pin} ${t.geom === 'L' ? 'Add vertex here' : 'Re-take location'}`;
   };
 
   $('#gSave').onclick = () => {
@@ -446,7 +523,7 @@ function renderGPS(rec, t) {
     const ft = AB.accFt(f.acc);
     if (ft > TIERS[rec.tier].maxFt && !confirm(`Accuracy is ${ft.toFixed(1)} ft, worse than the ${TIERS[rec.tier].maxFt} ft target. Save anyway? Record 2 tie measurements if you do.`)) return;
     addPoint({ lat: f.lat, lon: f.lon, acc: f.acc, n: f.n, time: Date.now(), src: 'gps' });
-    toast(`Saved ±${ft.toFixed(1)} ft from ${f.n} readings`);
+    toast(`Saved ±${ft.toFixed(1)} ft from ${f.n} reading${f.n === 1 ? '' : 's'}`);
   };
   $('#mAdd').onclick = () => {
     const lat = parseFloat($('#mLat').value), lon = parseFloat($('#mLon').value), accFt = parseFloat($('#mAcc').value);
@@ -457,17 +534,19 @@ function renderGPS(rec, t) {
 
   const update = () => {
     const accEl = $('#gAcc'); if (!accEl) return;
-    const msg = $('#gMsg'), bar = $('#gBar');
-    if (GPS.error && !GPS.last) { accEl.textContent = '–'; msg.textContent = GPS.error; return; }
+    const msg = $('#gMsg'), bar = $('#gBar'), dot = $('#gDot');
+    if (GPS.error && !GPS.last) { accEl.textContent = '–'; msg.textContent = GPS.error; dot.style.background = '#ff5a4a'; return; }
     if (!GPS.last) { msg.textContent = 'Starting GPS…'; return; }
     const f = GPS.fix() || GPS.last;
     const ft = AB.accFt(f.acc), target = TIERS[rec.tier].maxFt;
     accEl.textContent = `±${ft < 10 ? ft.toFixed(1) : Math.round(ft)} ft`;
-    const ok = ft <= target;
+    const ok = ft <= target, close = ft <= target * 3;
+    const c = ok ? '#3ccf6e' : close ? '#ffb020' : '#ff5a4a';
     bar.style.width = Math.max(6, Math.min(100, 100 * target / ft)) + '%';
-    bar.style.background = ok ? '#3ccf6e' : ft <= target * 3 ? '#ffb020' : '#ff5252';
-    msg.textContent = ok ? `Meets ${TIERS[rec.tier].label.toLowerCase()} · ${AB.fixType(f.acc)} · ${GPS.samples.length} reading${GPS.samples.length === 1 ? '' : 's'}`
-      : rec.tier !== 'phone' && ft > 6 ? `Phone GPS alone will not reach ${target} ft. Pair a GNSS receiver, or save with 2 ties.` : 'Hold still over the item and let it settle…';
+    bar.style.background = c; dot.style.background = c;
+    const n = GPS.samples.length;
+    msg.textContent = ok ? `Meets ${TIERS[rec.tier].label.toLowerCase()} · ${AB.fixType(f.acc)} · ${n} reading${n === 1 ? '' : 's'}`
+      : rec.tier !== 'phone' && ft > 6 ? `Phone GPS alone won't reach ${target} ft. Pair a GNSS receiver, or save with 2 ties.` : 'Hold still over the item and let it settle…';
   };
   GPS.listeners.clear();
   GPS.listeners.add(update);
@@ -475,29 +554,33 @@ function renderGPS(rec, t) {
   update();
 }
 
+let photoKind = null;
 async function renderPhotos(rec, t) {
   const box = $('#photoBox');
   const ph = (await DB.by('photos', 'recordId', rec.id)).sort((a, b) => a.time - b.time);
   const need = ['Context', 'Close-up'].concat(t.buried ? ['Depth'] : []);
   const have = new Set(ph.map(p => p.kind));
   const next = need.find(k => !have.has(k)) || (t.buried && !have.has('Covered') ? 'Covered' : 'Other');
-  const hints = { Context: 'Wide shot from 15–30 ft with a landmark in view', 'Close-up': 'Tag, model or size readable; include a scale reference', Depth: 'Tape measure in the open trench, before backfill', Covered: 'Finished box lid, head or marker after backfill', Other: 'Anything else worth keeping' };
+  if (!photoKind || photoKind.rec !== rec.id || have.has(photoKind.kind) && photoKind.kind !== 'Other') photoKind = { rec: rec.id, kind: next };
+  const kinds = need.concat(['Covered', 'Other'].filter(k => !need.includes(k)));
+  const hints = { Context: 'Wide shot from 15–30 ft with a landmark in view', 'Close-up': 'Tag, model or size readable, with a scale reference', Depth: 'Tape measure in the open trench, before backfill', Covered: 'Finished box lid, head or marker after backfill', Other: 'Anything else worth keeping' };
+  const sel = photoKind.kind;
   box.innerHTML = `
-    <div class="need">${need.map(k => `<span>${have.has(k) ? '✅' : '⬜'} ${esc(k)}</span>`).join('')}</div>
-    <div class="grid2" style="margin-top:8px"><select id="pKind" aria-label="Photo type">${PHOTO_KINDS.map(k => `<option ${k === next ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
-    <button class="dark" id="pTake">Take photo</button></div>
-    <p class="mute" id="pHint" style="margin:6px 0 0">${esc(hints[next])}</p>
+    <div class="kinds">${kinds.map(k => `<button class="kchip ${have.has(k) ? 'done' : need.includes(k) ? 'need' : ''} ${k === sel ? 'sel' : ''}" data-kind="${esc(k)}">${have.has(k) ? ICON.check : ''}${esc(k)}</button>`).join('')}</div>
+    <p class="mute" style="margin:10px 2px">${esc(hints[sel])}</p>
+    <button class="dark big" id="pTake">${ICON.camera} Take ${esc(sel.toLowerCase())} photo</button>
     <input type="file" id="pIn" accept="image/*" capture="environment" hidden>
-    <div class="photos">${ph.map(p => `<figure><img alt="${esc(p.kind)} photo" src="${photoURL(p)}"><button class="x" data-del="${esc(p.id)}" aria-label="Delete photo">&times;</button><figcaption>${esc(p.kind)}${p.acc ? ` &middot; &plusmn;${AB.accFt(p.acc).toFixed(0)} ft` : ''}</figcaption></figure>`).join('')}</div>`;
-  $('#pKind').onchange = e => { $('#pHint').textContent = hints[e.target.value]; };
+    ${ph.length ? `<div class="photos">${ph.map(p => `<figure><img alt="${esc(p.kind)} photo" src="${photoURL(p)}"><button class="x" data-del="${esc(p.id)}" aria-label="Delete photo">&times;</button><figcaption>${esc(p.kind)}</figcaption></figure>`).join('')}</div>` : ''}`;
+  box.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { photoKind = { rec: rec.id, kind: b.dataset.kind }; renderPhotos(rec, t); });
   $('#pTake').onclick = () => $('#pIn').click();
   $('#pIn').onchange = async e => {
     const file = e.target.files[0]; if (!file) return;
     const f = GPS.fix() || GPS.last;
     await DB.put('photos', {
-      id: uid(), recordId: rec.id, kind: $('#pKind').value, blob: file, type: file.type || 'image/jpeg',
+      id: uid(), recordId: rec.id, kind: sel, blob: file, type: file.type || 'image/jpeg',
       lat: f ? f.lat : null, lon: f ? f.lon : null, acc: f ? f.acc : null, time: Date.now()
     });
+    photoKind = null;
     await renderPhotos(rec, t); refreshQA();
   };
   box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
@@ -510,18 +593,23 @@ async function renderPhotos(rec, t) {
 function renderExport(body, job, recs, photos) {
   const nPh = recs.reduce((s, r) => s + (photos[r.id] || []).length, 0);
   const bad = recs.filter(r => AB.qaRecord(r, photos[r.id]).length).length;
+  const tile = (id, icon, title, sub, cls) => `<button class="xtile ${cls || ''}" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${title}</b><span>${sub}</span></span></button>`;
   body.innerHTML = `
-    <div class="card"><b>${recs.length}</b> items &middot; <b>${nPh}</b> photos${bad ? ` &middot; <span class="pill bad">${bad} fail QA</span>` : ''}${job.signoff ? ' &middot; <span class="pill ok">Signed off</span>' : ' &middot; <span class="pill warn">Not signed off</span>'}
-      <p class="mute">File names follow the standard: ${esc(AB.packageBase(job))}</p></div>
-    <div class="card">
-      <h3 style="margin-top:0">Full as-built package</h3>
-      <p class="mute">One zip: CSV, GeoJSON, KMZ, printable photo log, original photos named by record ID, and a backup another phone can import.</p>
-      <button class="pri" id="xPkg" style="width:100%">Export package</button>
+    <div class="card"><div class="row"><div class="grow"><div class="eyebrow">Ready to export</div>
+      <div style="font-size:18px;font-weight:700;margin-top:2px"><span class="mono">${recs.length}</span> items &middot; <span class="mono">${nPh}</span> photos</div></div>
+      ${job.signoff ? `<span class="pill ok">${ICON.check} Signed off</span>` : '<span class="pill warn">Not signed off</span>'}</div>
+      ${bad ? `<p style="margin:10px 0 0;color:var(--bad);font-size:14px">${bad} record${bad === 1 ? '' : 's'} still fail QA. You can still export a working copy.</p>` : ''}
+      <div class="mute mono" style="margin-top:10px;font-size:12px;overflow-wrap:anywhere">${esc(AB.packageBase(job))}</div></div>
+    ${tile('xPkg', ICON.box, 'Full as-built package', 'CSV, GeoJSON, KMZ, photo log, original photos and a backup another phone can import', 'pri')}
+    <div class="sec">Single files</div>
+    <div class="xgrid">
+      ${tile('xCsv', ICON.table, 'CSV', 'Spreadsheet, one row per point')}
+      ${tile('xGeo', ICON.layers, 'GeoJSON', 'For GIS software')}
+      ${tile('xKmz', ICON.globe, 'KMZ', 'Google Earth with photos and plan')}
+      ${tile('xLog', ICON.print, 'Photo log', 'Print or save as PDF')}
     </div>
-    <div class="card"><h3 style="margin-top:0">Single files</h3>
-      <div class="grid2"><button id="xCsv">CSV</button><button id="xGeo">GeoJSON</button><button id="xKmz">KMZ (Google Earth)</button><button id="xLog">Print photo log</button></div>
-    </div>
-    <div class="card"><h3 style="margin-top:0">Job</h3><button id="xSet" style="width:100%">Job settings</button></div>`;
+    <div class="sec">Job</div>
+    ${tile('xSet', ICON.gear, 'Job settings', 'Number, name, client, State Plane zone, delete job')}`;
   const run = (fn) => async () => { try { await fn(); } catch (e) { console.error(e); toast('Export failed: ' + e.message, 5000); } };
   $('#xPkg').onclick = run(async () => {
     toast('Building package…');
